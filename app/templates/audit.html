@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Auditoria{% endblock %}
+{% block topbar_title %}Logs de Auditoria{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Auditoria</h1>
+        <p class="page-subtitle">Rastreabilidade completa de todas as ações realizadas no sistema</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header filter-bar">
+        <div class="filter-group">
+            <select id="filterAction" onchange="applyFilters()">
+                <option value="">Todas as Ações</option>
+                {% for a in actions %}
+                <option value="{{ a.action }}">{{ a.action }}</option>
+                {% endfor %}
+            </select>
+            <select id="filterModule" onchange="applyFilters()">
+                <option value="">Todos os Módulos</option>
+                {% for m in modules %}
+                <option value="{{ m.module }}">{{ m.module }}</option>
+                {% endfor %}
+            </select>
+            <select id="filterStatus" onchange="applyFilters()">
+                <option value="">Todos os Status</option>
+                <option value="success">Sucesso</option>
+                <option value="denied">Negado</option>
+                <option value="error">Erro</option>
+            </select>
+        </div>
+        <input type="text" class="search-input" id="auditSearch" placeholder="Buscar nos logs..." onkeyup="filterTable('auditSearch','auditTable')">
+    </div>
+    <div class="table-wrap">
+        <table class="data-table" id="auditTable">
+            <thead>
+                <tr>
+                    <th>Data/Hora</th>
+                    <th>Usuário</th>
+                    <th>Ação</th>
+                    <th>Módulo</th>
+                    <th>Descrição</th>
+                    <th>IP</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="auditBody">
+                {% for log in logs %}
+                <tr>
+                    <td class="mono">{{ log.created_at.strftime('%d/%m/%Y %H:%M:%S') if log.created_at }}</td>
+                    <td>{{ log.user_name or '—' }}</td>
+                    <td><span class="action-tag">{{ log.action }}</span></td>
+                    <td>{{ log.module or '—' }}</td>
+                    <td class="desc-cell">{{ log.description or '—' }}</td>
+                    <td class="mono">{{ log.ip_address or '—' }}</td>
+                    <td><span class="status-chip {{ log.status }}">{{ log.status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function applyFilters() {
+    const action = document.getElementById('filterAction').value;
+    const module = document.getElementById('filterModule').value;
+    const status = document.getElementById('filterStatus').value;
+    const params = new URLSearchParams();
+    if (action) params.append('action', action);
+    if (module) params.append('module', module);
+    if (status) params.append('status', status);
+    fetch(`/audit/data?${params}`)
+        .then(r => r.json()).then(rows => {
+            const tbody = document.getElementById('auditBody');
+            tbody.innerHTML = rows.map(log => `
+                <tr>
+                    <td class="mono">${log.created_at || '—'}</td>
+                    <td>${log.user_name || '—'}</td>
+                    <td><span class="action-tag">${log.action}</span></td>
+                    <td>${log.module || '—'}</td>
+                    <td class="desc-cell">${log.description || '—'}</td>
+                    <td class="mono">${log.ip_address || '—'}</td>
+                    <td><span class="status-chip ${log.status}">${log.status}</span></td>
+                </tr>
+            `).join('');
+        });
+}
+</script>
+{% endblock %}

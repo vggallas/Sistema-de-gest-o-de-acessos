@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Olá, {{ session.user_name.split()[0] }} 👋</h1>
+        <p class="page-subtitle">Bem-vindo ao AccessMatrix — painel de controle de acessos</p>
+    </div>
+    <div class="page-meta">
+        <span class="meta-badge">{{ session.profile }}</span>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon stat-blue">
+            <i class="icon-users"></i>
+        </div>
+        <div class="stat-body">
+            <div class="stat-number">{{ total_users }}</div>
+            <div class="stat-label">Usuários Ativos</div>
+        </div>
+        <div class="stat-trend">↑</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon stat-green">
+            <i class="icon-shield"></i>
+        </div>
+        <div class="stat-body">
+            <div class="stat-number">{{ total_profiles }}</div>
+            <div class="stat-label">Perfis de Acesso</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon stat-purple">
+            <i class="icon-grid-3x3"></i>
+        </div>
+        <div class="stat-body">
+            <div class="stat-number">{{ total_modules }}</div>
+            <div class="stat-label">Módulos do Sistema</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon stat-orange">
+            <i class="icon-activity"></i>
+        </div>
+        <div class="stat-body">
+            <div class="stat-number">{{ today_actions }}</div>
+            <div class="stat-label">Ações Hoje</div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <div class="card card-wide">
+        <div class="card-header">
+            <h3 class="card-title">Atividade Recente</h3>
+            {% if session.permissions.get('audit', {}).get('can_read') %}
+            <a href="{{ url_for('audit_logs') }}" class="card-action">Ver todos →</a>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            {% if recent_logs %}
+            <div class="activity-list">
+                {% for log in recent_logs %}
+                <div class="activity-item">
+                    <div class="activity-dot dot-{{ log.status }}"></div>
+                    <div class="activity-content">
+                        <span class="activity-user">{{ log.user_name or '—' }}</span>
+                        <span class="activity-action">{{ log.action }}</span>
+                        {% if log.module %}<span class="activity-module">{{ log.module }}</span>{% endif %}
+                        {% if log.description %}<span class="activity-desc">{{ log.description }}</span>{% endif %}
+                    </div>
+                    <div class="activity-time">{{ log.created_at.strftime('%H:%M') if log.created_at }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="empty-state">Nenhuma atividade registrada ainda.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Seus Acessos</h3>
+        </div>
+        <div class="card-body">
+            <div class="access-grid">
+                {% set modules = [
+                    ('users', 'Usuários', 'icon-users', 'users_list', None, None),
+                    ('profiles', 'Perfis', 'icon-shield', 'profiles_list', None, None),
+                    ('permissions', 'Matriz', 'icon-grid-3x3', 'permissions_matrix', None, None),
+                    ('financial', 'Financeiro', 'icon-banknote', 'erp_module', 'module_slug', 'financial'),
+                    ('inventory', 'Estoque', 'icon-package', 'erp_module', 'module_slug', 'inventory'),
+                    ('sales', 'Vendas', 'icon-shopping-cart', 'erp_module', 'module_slug', 'sales'),
+                    ('reports', 'Relatórios', 'icon-bar-chart-2', 'erp_module', 'module_slug', 'reports'),
+                    ('audit', 'Auditoria', 'icon-search', 'audit_logs', None, None),
+                ] %}
+                {% for slug, label, icon, endpoint, pk, pv in modules %}
+                {% set has_access = session.permissions.get(slug, {}).get('can_read', False) %}
+                <a href="{% if has_access %}{{ url_for(endpoint, **{pk: pv} if pk else {}) }}{% else %}#{% endif %}"
+                   class="access-tile {% if not has_access %}access-denied{% endif %}">
+                    <i class="{{ icon }}"></i>
+                    <span>{{ label }}</span>
+                    {% if has_access %}
+                    <div class="access-check">✓</div>
+                    {% else %}
+                    <div class="access-lock">✕</div>
+                    {% endif %}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

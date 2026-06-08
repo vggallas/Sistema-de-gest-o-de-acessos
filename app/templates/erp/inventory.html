@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Estoque — ERP{% endblock %}
+{% block topbar_title %}ERP — Estoque{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">📦 Módulo de Estoque</h1>
+        <p class="page-subtitle">Controle de inventário, entradas e saídas</p>
+    </div>
+    <div class="perm-summary">
+        {% for act, label in [('can_read','Ler'),('can_create','Criar'),('can_update','Editar'),('can_delete','Excluir')] %}
+        <span class="perm-pill {% if perms.get(act) %}allowed{% else %}blocked{% endif %}">
+            {{ '✓' if perms.get(act) else '✕' }} {{ label }}
+        </span>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Itens em Estoque</h3>
+        {% if perms.get('can_create') %}
+        <button class="btn-primary btn-sm" onclick="erpAction('create')">+ Entrada de Estoque</button>
+        {% endif %}
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Produto</th><th>SKU</th><th>Qtd.</th><th>Mín.</th><th>Status</th><th>Ações</th></tr>
+            </thead>
+            <tbody>
+                {% set items = [
+                    ('Notebook Dell XPS 15','NB-001',23,5,'OK'),
+                    ('Monitor LG 27"','MN-042',8,3,'OK'),
+                    ('Teclado Mecânico','TB-007',2,5,'Baixo'),
+                    ('Mouse Logitech MX','MS-012',45,10,'OK'),
+                    ('Cabo HDMI 2m','CB-033',0,20,'Crítico'),
+                ] %}
+                {% for name, sku, qty, min_qty, status in items %}
+                <tr>
+                    <td>{{ name }}</td>
+                    <td class="mono">{{ sku }}</td>
+                    <td>{{ qty }}</td>
+                    <td>{{ min_qty }}</td>
+                    <td><span class="status-chip {{ 'success' if status == 'OK' else ('denied' if status == 'Crítico' else 'error') }}">{{ status }}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            {% if perms.get('can_update') %}<button class="btn-icon" onclick="erpAction('update')">✏</button>{% endif %}
+                            {% if perms.get('can_delete') %}<button class="btn-icon btn-danger" onclick="erpAction('delete')">🗑</button>{% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function erpAction(action) {
+    fetch('/erp/inventory/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+    }).then(r => r.json()).then(res => {
+        showToast(res.message, res.success ? 'success' : 'error');
+    });
+}
+</script>
+{% endblock %}

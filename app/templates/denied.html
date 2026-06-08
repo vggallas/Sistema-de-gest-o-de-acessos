@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Acesso Negado{% endblock %}
+{% block topbar_title %}Acesso Negado{% endblock %}
+
+{% block content %}
+<div class="denied-page">
+    <div class="denied-icon">🔒</div>
+    <h1 class="denied-title">Acesso Negado</h1>
+    <p class="denied-message">
+        Você não tem permissão para <strong>{{ action }}</strong> no módulo <strong>{{ module }}</strong>.
+    </p>
+    <p class="denied-sub">
+        Seu perfil atual é <strong>{{ session.profile }}</strong>. 
+        Se precisar de acesso, solicite ao administrador do sistema.
+    </p>
+    <div class="denied-actions">
+        <a href="{{ url_for('dashboard') }}" class="btn-primary">← Voltar ao Dashboard</a>
+    </div>
+    <div class="denied-meta">
+        Esta tentativa de acesso foi registrada no log de auditoria.
+    </div>
+</div>
+{% endblock %}

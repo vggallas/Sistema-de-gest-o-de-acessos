@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Matriz de Permissões{% endblock %}
+{% block topbar_title %}Matriz de Permissões{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Matriz de Permissões</h1>
+        <p class="page-subtitle">Visualize e gerencie as permissões de cada perfil em cada módulo</p>
+    </div>
+    <div class="legend">
+        <span class="legend-item"><span class="legend-dot dot-r">R</span> Ler</span>
+        <span class="legend-item"><span class="legend-dot dot-c">C</span> Criar</span>
+        <span class="legend-item"><span class="legend-dot dot-u">U</span> Editar</span>
+        <span class="legend-item"><span class="legend-dot dot-d">D</span> Excluir</span>
+    </div>
+</div>
+
+{% if not session.permissions.get('permissions', {}).get('can_update') %}
+<div class="alert alert-info">Você tem acesso somente leitura à matriz de permissões.</div>
+{% endif %}
+
+<div class="matrix-wrap">
+    <div class="matrix-container">
+        <table class="matrix-table">
+            <thead>
+                <tr>
+                    <th class="matrix-module-header">Módulo</th>
+                    {% for profile in profiles %}
+                    <th class="matrix-profile-header">
+                        <div class="profile-th">{{ profile.name }}</div>
+                        <div class="perm-labels">
+                            <span class="pl r">R</span>
+                            <span class="pl c">C</span>
+                            <span class="pl u">U</span>
+                            <span class="pl d">D</span>
+                        </div>
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for module in modules %}
+                <tr>
+                    <td class="module-cell">
+                        <strong>{{ module.name }}</strong>
+                        <small>{{ module.description[:50] if module.description else '' }}</small>
+                    </td>
+                    {% for profile in profiles %}
+                    {% set cell = matrix.get(profile.id, {}).get(module.id, {}) %}
+                    <td class="perm-cell">
+                        {% for action, label, cls in [('can_read','R','r'),('can_create','C','c'),('can_update','U','u'),('can_delete','D','d')] %}
+                        <label class="perm-toggle {{ cls }}">
+                            <input type="checkbox"
+                                {% if cell.get(action) %}checked{% endif %}
+                                {% if not session.permissions.get('permissions', {}).get('can_update') %}disabled{% endif %}
+                                onchange="updatePerm({{ profile.id }}, {{ module.id }}, '{{ action }}', this.checked, this)">
+                            <span class="perm-box {% if cell.get(action) %}checked{% endif %}">{{ label }}</span>
+                        </label>
+                        {% endfor %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updatePerm(profileId, moduleId, action, value, el) {
+    const box = el.nextElementSibling;
+    fetch('/permissions/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile_id: profileId, module_id: moduleId, action, value })
+    }).then(r => r.json()).then(res => {
+        if (res.success) {
+            box.classList.toggle('checked', value);
+            showToast('Permissão atualizada', 'success');
+        } else {
+            el.checked = !value;
+            showToast(res.message, 'error');
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Financeiro — ERP{% endblock %}
+{% block topbar_title %}ERP — Financeiro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">💰 Módulo Financeiro</h1>
+        <p class="page-subtitle">Gestão de contas a pagar, receber e fluxo de caixa</p>
+    </div>
+    <div class="perm-summary">
+        {% for act, label in [('can_read','Ler'),('can_create','Criar'),('can_update','Editar'),('can_delete','Excluir')] %}
+        <span class="perm-pill {% if perms.get(act) %}allowed{% else %}blocked{% endif %}">
+            {{ '✓' if perms.get(act) else '✕' }} {{ label }}
+        </span>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="erp-grid">
+    <div class="erp-stats">
+        <div class="erp-stat-card">
+            <div class="erp-stat-label">Receita do Mês</div>
+            <div class="erp-stat-value green">R$ 284.750,00</div>
+        </div>
+        <div class="erp-stat-card">
+            <div class="erp-stat-label">Despesas</div>
+            <div class="erp-stat-value red">R$ 142.300,00</div>
+        </div>
+        <div class="erp-stat-card">
+            <div class="erp-stat-label">Saldo Líquido</div>
+            <div class="erp-stat-value blue">R$ 142.450,00</div>
+        </div>
+        <div class="erp-stat-card">
+            <div class="erp-stat-label">Pendentes</div>
+            <div class="erp-stat-value orange">R$ 38.200,00</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Lançamentos Recentes</h3>
+            {% if perms.get('can_create') %}
+            <button class="btn-primary btn-sm" onclick="erpAction('create')">+ Novo Lançamento</button>
+            {% endif %}
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Valor</th><th>Status</th><th>Ações</th></tr>
+                </thead>
+                <tbody>
+                    {% set items = [
+                        ('01/05/2025','Fornecedor ABC Ltda','Despesa','R$ 12.400,00','Pago'),
+                        ('03/05/2025','Venda Contrato #441','Receita','R$ 45.000,00','Recebido'),
+                        ('05/05/2025','Folha de Pagamento','Despesa','R$ 98.000,00','Pendente'),
+                        ('08/05/2025','Serviço de Consultoria','Receita','R$ 18.000,00','Recebido'),
+                        ('10/05/2025','Manutenção de TI','Despesa','R$ 3.200,00','Pago'),
+                    ] %}
+                    {% for date, desc, tipo, valor, status in items %}
+                    <tr>
+                        <td>{{ date }}</td>
+                        <td>{{ desc }}</td>
+                        <td><span class="tag-{{ 'green' if tipo == 'Receita' else 'red' }}">{{ tipo }}</span></td>
+                        <td class="mono">{{ valor }}</td>
+                        <td><span class="status-chip {{ 'success' if status in ['Pago','Recebido'] else 'denied' }}">{{ status }}</span></td>
+                        <td>
+                            <div class="action-buttons">
+                                {% if perms.get('can_update') %}<button class="btn-icon" onclick="erpAction('update')">✏</button>{% endif %}
+                                {% if perms.get('can_delete') %}<button class="btn-icon btn-danger" onclick="erpAction('delete')">🗑</button>{% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function erpAction(action) {
+    fetch('/erp/financial/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+    }).then(r => r.json()).then(res => {
+        showToast(res.message, res.success ? 'success' : 'error');
+    });
+}
+</script>
+{% endblock %}

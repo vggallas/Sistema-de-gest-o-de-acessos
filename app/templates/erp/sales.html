@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Vendas — ERP{% endblock %}
+{% block topbar_title %}ERP — Vendas{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🛒 Módulo de Vendas</h1>
+        <p class="page-subtitle">Pedidos, clientes e pipeline de vendas</p>
+    </div>
+    <div class="perm-summary">
+        {% for act, label in [('can_read','Ler'),('can_create','Criar'),('can_update','Editar'),('can_delete','Excluir')] %}
+        <span class="perm-pill {% if perms.get(act) %}allowed{% else %}blocked{% endif %}">
+            {{ '✓' if perms.get(act) else '✕' }} {{ label }}
+        </span>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Pedidos Recentes</h3>
+        {% if perms.get('can_create') %}
+        <button class="btn-primary btn-sm" onclick="erpAction('create')">+ Novo Pedido</button>
+        {% endif %}
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr><th>Pedido</th><th>Cliente</th><th>Data</th><th>Valor</th><th>Status</th><th>Ações</th></tr>
+            </thead>
+            <tbody>
+                {% set orders = [
+                    ('#2501','TechCorp Ltda','02/05/2025','R$ 45.200,00','Entregue'),
+                    ('#2502','DataSys S.A.','04/05/2025','R$ 12.800,00','Em andamento'),
+                    ('#2503','Nexus Tech','06/05/2025','R$ 78.000,00','Pendente'),
+                    ('#2504','Globo Digital','09/05/2025','R$ 5.400,00','Entregue'),
+                    ('#2505','Alfa Sistemas','11/05/2025','R$ 22.100,00','Em andamento'),
+                ] %}
+                {% for num, client, date, val, status in orders %}
+                <tr>
+                    <td class="mono">{{ num }}</td>
+                    <td>{{ client }}</td>
+                    <td>{{ date }}</td>
+                    <td class="mono">{{ val }}</td>
+                    <td><span class="status-chip {{ 'success' if status == 'Entregue' else ('error' if status == 'Pendente' else '') }}">{{ status }}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            {% if perms.get('can_update') %}<button class="btn-icon" onclick="erpAction('update')">✏</button>{% endif %}
+                            {% if perms.get('can_delete') %}<button class="btn-icon btn-danger" onclick="erpAction('delete')">🗑</button>{% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function erpAction(action) {
+    fetch('/erp/sales/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+    }).then(r => r.json()).then(res => {
+        showToast(res.message, res.success ? 'success' : 'error');
+    });
+}
+</script>
+{% endblock %}

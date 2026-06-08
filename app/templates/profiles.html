@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Perfis{% endblock %}
+{% block topbar_title %}Gestão de Perfis{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Perfis de Acesso</h1>
+        <p class="page-subtitle">Configure os perfis e suas responsabilidades</p>
+    </div>
+    {% if session.permissions.get('profiles', {}).get('can_create') %}
+    <button class="btn-primary" onclick="openModal('createProfileModal')">+ Novo Perfil</button>
+    {% endif %}
+</div>
+
+<div class="profiles-grid">
+    {% for p in profiles %}
+    <div class="profile-card">
+        <div class="profile-card-header">
+            <div class="profile-icon">
+                {% if loop.index == 1 %}🛡{% elif loop.index == 2 %}👤{% else %}🔍{% endif %}
+            </div>
+            <div>
+                <h3 class="profile-name">{{ p.name }}</h3>
+                <span class="profile-users">{{ p.user_count }} usuário(s)</span>
+            </div>
+        </div>
+        <p class="profile-desc">{{ p.description or 'Sem descrição.' }}</p>
+        <div class="profile-footer">
+            <span class="created-at">Criado em {{ p.created_at.strftime('%d/%m/%Y') if p.created_at }}</span>
+            {% if session.permissions.get('permissions', {}).get('can_read') %}
+            <a href="{{ url_for('permissions_matrix') }}" class="btn-ghost">Ver permissões →</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="modal-overlay" id="createProfileModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Novo Perfil</h3>
+            <button class="modal-close" onclick="closeModal('createProfileModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Nome do Perfil *</label>
+                <input type="text" id="profName" placeholder="Ex: Gerente">
+            </div>
+            <div class="form-group">
+                <label>Descrição</label>
+                <textarea id="profDesc" rows="3" placeholder="Descreva as responsabilidades deste perfil..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeModal('createProfileModal')">Cancelar</button>
+            <button class="btn-primary" onclick="createProfile()">Criar Perfil</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function createProfile() {
+    const data = new FormData();
+    data.append('name', document.getElementById('profName').value);
+    data.append('description', document.getElementById('profDesc').value);
+    fetch('/profiles/create', { method: 'POST', body: data })
+        .then(r => r.json()).then(res => {
+            if (res.success) { showToast(res.message, 'success'); setTimeout(() => location.reload(), 1000); }
+            else showToast(res.message, 'error');
+        });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Relatórios — ERP{% endblock %}
+{% block topbar_title %}ERP — Relatórios{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">📊 Módulo de Relatórios</h1>
+        <p class="page-subtitle">Dashboards e análises gerenciais</p>
+    </div>
+    <div class="perm-summary">
+        {% for act, label in [('can_read','Ler'),('can_create','Criar'),('can_update','Editar'),('can_delete','Excluir')] %}
+        <span class="perm-pill {% if perms.get(act) %}allowed{% else %}blocked{% endif %}">
+            {{ '✓' if perms.get(act) else '✕' }} {{ label }}
+        </span>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="reports-grid">
+    {% set reports = [
+        ('📈','Relatório de Vendas Mensais','Análise completa das vendas por período e produto','Atualizado hoje'),
+        ('💰','Demonstrativo Financeiro','DRE e balanço patrimonial consolidado','Atualizado 3h atrás'),
+        ('📦','Inventário Geral','Posição atual de todos os itens em estoque','Atualizado ontem'),
+        ('👥','Relatório de Usuários','Atividade e acessos dos usuários do sistema','Atualizado hoje'),
+        ('🔍','Log de Auditoria','Relatório completo de todas as ações','Tempo real'),
+        ('📋','KPIs Executivos','Indicadores-chave de performance da empresa','Atualizado hoje'),
+    ] %}
+    {% for icon, title, desc, update in reports %}
+    <div class="report-card" onclick="erpAction('read')">
+        <div class="report-icon">{{ icon }}</div>
+        <div class="report-body">
+            <h4>{{ title }}</h4>
+            <p>{{ desc }}</p>
+            <span class="report-meta">{{ update }}</span>
+        </div>
+        <div class="report-arrow">→</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function erpAction(action) {
+    fetch('/erp/reports/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+    }).then(r => r.json()).then(res => {
+        showToast(res.message, res.success ? 'success' : 'error');
+    });
+}
+</script>
+{% endblock %}

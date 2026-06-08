@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AccessMatrix{% endblock %} — Sistema de Gestão de Acessos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/lucide-static@latest/font/lucide.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">AM</div>
+                    <div class="logo-text">
+                        <span class="logo-title">AccessMatrix</span>
+                        <span class="logo-sub">v1.0.0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-user">
+                <div class="user-avatar">{{ session.avatar }}</div>
+                <div class="user-info">
+                    <span class="user-name">{{ session.user_name }}</span>
+                    <span class="user-badge badge-{{ session.profile | lower | replace(' ', '-') }}">{{ session.profile }}</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Principal</div>
+                <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <i class="icon-layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+
+                <div class="nav-section-label">Administração</div>
+                {% if session.permissions.get('users', {}).get('can_read') %}
+                <a href="{{ url_for('users_list') }}" class="nav-item {% if request.endpoint == 'users_list' %}active{% endif %}">
+                    <i class="icon-users"></i>
+                    <span>Usuários</span>
+                </a>
+                {% endif %}
+                {% if session.permissions.get('profiles', {}).get('can_read') %}
+                <a href="{{ url_for('profiles_list') }}" class="nav-item {% if request.endpoint == 'profiles_list' %}active{% endif %}">
+                    <i class="icon-shield"></i>
+                    <span>Perfis</span>
+                </a>
+                {% endif %}
+                {% if session.permissions.get('permissions', {}).get('can_read') %}
+                <a href="{{ url_for('permissions_matrix') }}" class="nav-item {% if request.endpoint == 'permissions_matrix' %}active{% endif %}">
+                    <i class="icon-grid-3x3"></i>
+                    <span>Matriz de Permissões</span>
+                </a>
+                {% endif %}
+
+                <div class="nav-section-label">ERP</div>
+                {% if session.permissions.get('financial', {}).get('can_read') %}
+                <a href="{{ url_for('erp_module', module_slug='financial') }}" class="nav-item {% if request.endpoint == 'erp_module' and request.view_args.module_slug == 'financial' %}active{% endif %}">
+                    <i class="icon-banknote"></i>
+                    <span>Financeiro</span>
+                </a>
+                {% endif %}
+                {% if session.permissions.get('inventory', {}).get('can_read') %}
+                <a href="{{ url_for('erp_module', module_slug='inventory') }}" class="nav-item {% if request.endpoint == 'erp_module' and request.view_args.module_slug == 'inventory' %}active{% endif %}">
+                    <i class="icon-package"></i>
+                    <span>Estoque</span>
+                </a>
+                {% endif %}
+                {% if session.permissions.get('sales', {}).get('can_read') %}
+                <a href="{{ url_for('erp_module', module_slug='sales') }}" class="nav-item {% if request.endpoint == 'erp_module' and request.view_args.module_slug == 'sales' %}active{% endif %}">
+                    <i class="icon-shopping-cart"></i>
+                    <span>Vendas</span>
+                </a>
+                {% endif %}
+                {% if session.permissions.get('reports', {}).get('can_read') %}
+                <a href="{{ url_for('erp_module', module_slug='reports') }}" class="nav-item {% if request.endpoint == 'erp_module' and request.view_args.module_slug == 'reports' %}active{% endif %}">
+                    <i class="icon-bar-chart-2"></i>
+                    <span>Relatórios</span>
+                </a>
+                {% endif %}
+
+                {% if session.permissions.get('audit', {}).get('can_read') %}
+                <div class="nav-section-label">Auditoria</div>
+                <a href="{{ url_for('audit_logs') }}" class="nav-item {% if request.endpoint == 'audit_logs' %}active{% endif %}">
+                    <i class="icon-search"></i>
+                    <span>Logs de Auditoria</span>
+                </a>
+                {% endif %}
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="nav-item nav-logout">
+                    <i class="icon-log-out"></i>
+                    <span>Sair</span>
+                </a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="icon-menu"></i>
+                </button>
+                <div class="topbar-title">{% block topbar_title %}{% endblock %}</div>
+                <div class="topbar-right">
+                    <div class="profile-chip">
+                        <div class="chip-avatar">{{ session.avatar }}</div>
+                        <span>{{ session.user_name }}</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    {% for cat, msg in messages %}
+                      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

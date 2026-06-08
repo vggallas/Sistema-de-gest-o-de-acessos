@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Usuários{% endblock %}
+{% block topbar_title %}Gestão de Usuários{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Usuários</h1>
+        <p class="page-subtitle">Gerencie os usuários e seus perfis de acesso</p>
+    </div>
+    {% if session.permissions.get('users', {}).get('can_create') %}
+    <button class="btn-primary" onclick="openModal('createUserModal')">
+        + Novo Usuário
+    </button>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Lista de Usuários <span class="count-badge">{{ users|length }}</span></h3>
+        <input type="text" class="search-input" id="userSearch" placeholder="Buscar usuário..." onkeyup="filterTable('userSearch','usersTable')">
+    </div>
+    <div class="table-wrap">
+        <table class="data-table" id="usersTable">
+            <thead>
+                <tr>
+                    <th>Usuário</th>
+                    <th>E-mail</th>
+                    <th>Perfil</th>
+                    <th>Status</th>
+                    <th>Último Acesso</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr data-id="{{ u.id }}">
+                    <td>
+                        <div class="user-cell">
+                            <div class="mini-avatar">{{ u.name[:2].upper() }}</div>
+                            <span>{{ u.name }}</span>
+                        </div>
+                    </td>
+                    <td>{{ u.email }}</td>
+                    <td><span class="badge-profile">{{ u.profile_name }}</span></td>
+                    <td>
+                        <span class="status-chip {% if u.is_active %}active{% else %}inactive{% endif %}">
+                            {{ 'Ativo' if u.is_active else 'Inativo' }}
+                        </span>
+                    </td>
+                    <td>{{ u.last_login.strftime('%d/%m/%Y %H:%M') if u.last_login else '—' }}</td>
+                    <td>
+                        <div class="action-buttons">
+                            {% if session.permissions.get('users', {}).get('can_update') %}
+                            <button class="btn-icon" onclick="toggleUser({{ u.id }}, this)" title="{{ 'Desativar' if u.is_active else 'Ativar' }}">
+                                {{ '⏸' if u.is_active else '▶' }}
+                            </button>
+                            {% endif %}
+                            {% if session.permissions.get('users', {}).get('can_delete') %}
+                            <button class="btn-icon btn-danger" onclick="deleteUser({{ u.id }}, '{{ u.name }}')" title="Excluir">🗑</button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-overlay" id="createUserModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Novo Usuário</h3>
+            <button class="modal-close" onclick="closeModal('createUserModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Nome Completo *</label>
+                <input type="text" id="newName" placeholder="Ex: Maria Oliveira">
+            </div>
+            <div class="form-group">
+                <label>E-mail *</label>
+                <input type="email" id="newEmail" placeholder="maria@empresa.com">
+            </div>
+            <div class="form-group">
+                <label>Senha *</label>
+                <input type="password" id="newPassword" placeholder="Mínimo 6 caracteres">
+            </div>
+            <div class="form-group">
+                <label>Perfil de Acesso *</label>
+                <select id="newProfile">
+                    <option value="">Selecione...</option>
+                    {% for p in profiles %}
+                    <option value="{{ p.id }}">{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeModal('createUserModal')">Cancelar</button>
+            <button class="btn-primary" onclick="createUser()">Criar Usuário</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function createUser() {
+    const data = new FormData();
+    data.append('name', document.getElementById('newName').value);
+    data.append('email', document.getElementById('newEmail').value);
+    data.append('password', document.getElementById('newPassword').value);
+    data.append('profile_id', document.getElementById('newProfile').value);
+    fetch('/users/create', { method: 'POST', body: data })
+        .then(r => r.json()).then(res => {
+            if (res.success) { showToast(res.message, 'success'); setTimeout(() => location.reload(), 1000); }
+            else showToast(res.message, 'error');
+        });
+}
+function toggleUser(id, btn) {
+    fetch(`/users/${id}/toggle`, { method: 'POST' })
+        .then(r => r.json()).then(res => {
+            if (res.success) { showToast('Status atualizado', 'success'); setTimeout(() => location.reload(), 800); }
+            else showToast(res.message, 'error');
+        });
+}
+function deleteUser(id, name) {
+    if (!confirm(`Excluir o usuário "${name}"? Esta ação não pode ser desfeita.`)) return;
+    fetch(`/users/${id}/delete`, { method: 'POST' })
+        .then(r => r.json()).then(res => {
+            if (res.success) { showToast('Usuário excluído', 'success'); setTimeout(() => location.reload(), 800); }
+            else showToast(res.message, 'error');
+        });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — AccessMatrix</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body class="login-body">
+    <div class="login-grid">
+        <div class="login-left">
+            <div class="login-brand">
+                <div class="brand-icon">AM</div>
+                <h1 class="brand-name">AccessMatrix</h1>
+                <p class="brand-tagline">Sistema de Gestão de Acessos Corporativos</p>
+            </div>
+            <div class="login-features">
+                <div class="feature-item">
+                    <div class="feature-dot"></div>
+                    <span>Matriz de permissões por perfil</span>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-dot"></div>
+                    <span>Controle granular de acessos</span>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-dot"></div>
+                    <span>Auditoria completa de ações</span>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-dot"></div>
+                    <span>ERP integrado para testes</span>
+                </div>
+            </div>
+        </div>
+        <div class="login-right">
+            <div class="login-card">
+                <div class="login-card-header">
+                    <h2>Entrar no sistema</h2>
+                    <p>Use suas credenciais corporativas</p>
+                </div>
+
+                {% if error %}
+                <div class="login-error">
+                    <span>⚠</span> {{ error }}
+                </div>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('login') }}" class="login-form">
+                    <div class="form-group">
+                        <label for="email">E-mail</label>
+                        <input type="email" id="email" name="email" placeholder="seuemail@empresa.com" required autocomplete="email">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Senha</label>
+                        <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn-login">Entrar</button>
+                </form>
+
+                <div class="login-demo">
+                    <p class="demo-label">Contas de demonstração:</p>
+                    <div class="demo-accounts">
+                        <div class="demo-account" onclick="fillLogin('admin@sistema.com','Admin@123')">
+                            <span class="demo-badge admin">ADMIN</span>
+                            <span>admin@sistema.com</span>
+                            <span class="demo-pw">Admin@123</span>
+                        </div>
+                        <div class="demo-account" onclick="fillLogin('joao@sistema.com','User@123')">
+                            <span class="demo-badge user">USER</span>
+                            <span>joao@sistema.com</span>
+                            <span class="demo-pw">User@123</span>
+                        </div>
+                        <div class="demo-account" onclick="fillLogin('ana@sistema.com','Analyst@123')">
+                            <span class="demo-badge analyst">ANALISTA</span>
+                            <span>ana@sistema.com</span>
+                            <span class="demo-pw">Analyst@123</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function fillLogin(email, password) {
+            document.getElementById('email').value = email;
+            document.getElementById('password').value = password;
+        }
+    </script>
+</body>
+</html>
